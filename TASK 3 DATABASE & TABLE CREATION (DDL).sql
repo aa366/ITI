@@ -74,4 +74,9 @@ CREATE TABLE Borrowing (
         ON UPDATE CASCADE ON DELETE CASCADE,
     CHECK (ReturnDate IS NULL OR ReturnDate >= BorrowDate)
 );
+
+-- A member may have only one unreturned loan at a time.
+CREATE UNIQUE INDEX UX_Borrowing_OneActiveLoanPerMember
+    ON Borrowing (MemberID)
+    WHERE ReturnDate IS NULL;
 GO

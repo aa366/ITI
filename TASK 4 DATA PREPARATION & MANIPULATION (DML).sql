@@ -2,6 +2,9 @@
 -- TASK 4: DATA PREPARATION & MANIPULATION (DML)
 -- ============================================================================
 
+USE LibrarySystemDB;
+GO
+
 -- Part A: Data Insertion (INSERT)
 
 -- 4 Publishers (Publisher 4 has no books)
@@ -56,9 +59,9 @@ INSERT INTO Member (MemberID, Name, Address, MembershipType) VALUES
 
 -- 10 Borrowing Records (Active loans have ReturnDate IS NULL)
 INSERT INTO Borrowing (MemberID, ISBN, BorrowDate, ReturnDate) VALUES
-(1, 'ISBN-1', '2023-01-01', NULL),       -- Active
-(2, 'ISBN-2', '2023-01-02', NULL),       -- Active
-(3, 'ISBN-6', '2023-01-03', NULL),       -- Active
+(1, 'ISBN-1', CAST(DATEADD(DAY, -7, GETDATE()) AS DATE), NULL), -- Active
+(2, 'ISBN-2', CAST(DATEADD(DAY, -5, GETDATE()) AS DATE), NULL), -- Active
+(3, 'ISBN-6', CAST(DATEADD(DAY, -3, GETDATE()) AS DATE), NULL), -- Active
 (1, 'ISBN-3', '2022-12-01', '2022-12-10'),
 (1, 'ISBN-4', '2022-11-01', '2022-11-15'),
 (2, 'ISBN-3', '2022-10-01', '2022-10-05'),
@@ -81,13 +84,23 @@ SET MembershipType = 'Premium'
 WHERE Address = 'Alexandria' AND MembershipType = 'Regular';
 
 -- 3. Book Return Processing (Assume Member 1 returns ISBN-1)
+BEGIN TRANSACTION;
+
 UPDATE Borrowing
-SET ReturnDate = GETDATE()
+SET ReturnDate = CAST(GETDATE() AS DATE)
 WHERE MemberID = 1 AND ISBN = 'ISBN-1' AND ReturnDate IS NULL;
+
+IF @@ROWCOUNT = 0
+BEGIN
+    ROLLBACK TRANSACTION;
+    ;THROW 50001, 'No active borrowing record was found for this member and book.', 1;
+END;
 
 UPDATE Book
 SET IsAvailable = 1
 WHERE ISBN = 'ISBN-1';
+
+COMMIT TRANSACTION;
 
 -- 4. Publisher Contact Update
 UPDATE Publisher_Phones

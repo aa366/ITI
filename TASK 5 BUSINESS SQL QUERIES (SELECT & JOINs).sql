@@ -4,6 +4,9 @@
 -- TASK 5: BUSINESS SQL QUERIES (SELECT & JOINs)
 -- ============================================================================
 
+USE LibrarySystemDB;
+GO
+
 -- 1. Available Catalog
 SELECT ISBN, Title 
 FROM Book 
@@ -15,8 +18,8 @@ SELECT MemberID, Name, Address
 FROM Member 
 WHERE MembershipType = 'Premium';
 
--- 3. Active Borrowers Count
-SELECT COUNT(DISTINCT MemberID) AS ActiveBorrowers
+-- 3. Count members who have borrowed at least one book
+SELECT COUNT(DISTINCT MemberID) AS MembersWhoHaveBorrowed
 FROM Borrowing;
 
 -- 4. Membership Breakdown
@@ -32,7 +35,7 @@ INNER JOIN Publisher P ON B.PublisherID = P.PublisherID;
 -- 6. Publisher Multi-Phone Directory
 SELECT P.Name, PP.Phone
 FROM Publisher P
-INNER JOIN Publisher_Phones PP ON P.PublisherID = PP.PublisherID;
+LEFT JOIN Publisher_Phones PP ON P.PublisherID = PP.PublisherID;
 
 -- 7. Complete Author-Book Catalog
 SELECT B.Title, A.Name AS AuthorName, P.Name AS PublisherName
@@ -72,7 +75,7 @@ WHERE Br.MemberID IS NULL;
 SELECT P.Name, COUNT(B.ISBN) AS TotalBooks
 FROM Publisher P
 LEFT OUTER JOIN Book B ON P.PublisherID = B.PublisherID
-GROUP BY P.Name;
+GROUP BY P.PublisherID, P.Name;
 
 -- 13. Co-Authored Books
 SELECT B.ISBN, B.Title, COUNT(BA.AuthorID) AS Author_Count
@@ -85,7 +88,7 @@ HAVING COUNT(BA.AuthorID) > 1;
 SELECT M.Name, M.MembershipType
 FROM Member M
 INNER JOIN Borrowing Br ON M.MemberID = Br.MemberID
-GROUP BY M.Name, M.MembershipType
+GROUP BY M.MemberID, M.Name, M.MembershipType
 HAVING COUNT(Br.ISBN) > 2;
 
 -- 15. Loan Duration Analysis
@@ -99,19 +102,19 @@ WHERE Br.ReturnDate IS NOT NULL;
 -- 16. Premium vs. Regular Borrowing Activity
 SELECT M.MembershipType, COUNT(Br.ISBN) AS TotalTransactions
 FROM Member M
-INNER JOIN Borrowing Br ON M.MemberID = Br.MemberID
+LEFT JOIN Borrowing Br ON M.MemberID = Br.MemberID
 GROUP BY M.MembershipType;
 
 -- 17. Author Productivity Report
 SELECT A.Name, COUNT(BA.ISBN) AS TotalBooksWritten
 FROM Author A
 LEFT OUTER JOIN Book_Authors BA ON A.AuthorID = BA.AuthorID
-GROUP BY A.Name;
+GROUP BY A.AuthorID, A.Name;
 
 -- 18. Most Popular Book
-SELECT TOP 1 B.Title, B.ISBN, COUNT(Br.MemberID) AS TimesBorrowed
+SELECT TOP (1) B.Title, B.ISBN, COUNT(Br.MemberID) AS TimesBorrowed
 FROM Book B
 INNER JOIN Borrowing Br ON B.ISBN = Br.ISBN
 GROUP BY B.Title, B.ISBN
-ORDER BY TimesBorrowed DESC;
+ORDER BY TimesBorrowed DESC, B.ISBN;
 GO
